@@ -631,7 +631,7 @@ def sticker_single(t, slug):
 
 
 # icons for the link badges: plain marks drawn in a 20px box, not other companies' logos
-LINKS = [("site", "gunateja.me", "https://gunateja.me", "globe"),
+LINKS = [("gunateja", "gunateja.me", "https://gunateja.me", "globe"),
          ("github", "github", "https://github.com/GunaTeja777", "gh"),
          ("linkedin", "linkedin", "https://www.linkedin.com/in/guna-teja-sarvan-patnaik", "in"),
          ("twitter", "twitter", "https://twitter.com/gunateja10008", "X")]
@@ -1029,7 +1029,7 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["training", "--cached"]:
         write_training(json.loads((OUT / "training.json").read_text(encoding="utf-8")))
     else:
-        write("hero", lambda t: framed(t, hero(t), 1200, top=True, left=True, right=True))
-        write("hero-narrow", lambda t: framed(t, hero_narrow(t), 440, top=True, left=True, right=True))
+        write("hero-teja", lambda t: framed(t, hero(t), 1200, top=True, left=True, right=True))
+        write("hero-teja-narrow", lambda t: framed(t, hero_narrow(t), 440, top=True, left=True, right=True))
         write_readme_parts()
     print("done")
