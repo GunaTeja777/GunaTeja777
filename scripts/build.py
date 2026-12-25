@@ -997,12 +997,12 @@ def write_readme_parts():
 
 def write_training(s):
     # activity closes the frame; the trophies only carry its sides
-    write("training", lambda t, s: framed(t, training(t, s), 1200, bottom=True, left=True, right=True), s)
-    write("training-narrow", lambda t, s: framed(t, training(t, s, narrow=True), 440, bottom=True, left=True, right=True), s)
+    write("training-teja", lambda t, s: framed(t, training(t, s), 1200, bottom=True, left=True, right=True), s)
+    write("training-teja-narrow", lambda t, s: framed(t, training(t, s, narrow=True), 440, bottom=True, left=True, right=True), s)
     if "joined" in s:
         # one shelf, smaller than the project cards
-        write("trophies", lambda t, s: framed(t, trophies(t, s, shelf=True), 1200, left=True, right=True), s)
-        write("trophies-narrow", lambda t, s: framed(t, trophies(t, s, narrow=True), 600, left=True, right=True), s)
+        write("trophies-teja", lambda t, s: framed(t, trophies(t, s, shelf=True), 1200, left=True, right=True), s)
+        write("trophies-teja-narrow", lambda t, s: framed(t, trophies(t, s, narrow=True), 600, left=True, right=True), s)
     (OUT / "training.json").write_text(json.dumps(s, indent=1) + "\n", encoding="utf-8")  # lets the cards be redrawn offline
 
 
