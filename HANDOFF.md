@@ -6,7 +6,7 @@ State as of 2026-12-21. Delete this file when you're done with it.
 
 | Section | Files | Built by |
 | --- | --- | --- |
-| Hero ("Kedhar, tokenized") | `assets/hero-{light,dark}.svg`, `assets/hero-narrow-{light,dark}.svg` | `python scripts/build.py` (local, needs Pillow) |
+| Hero ("Teja, tokenized") | `assets/hero-{light,dark}.svg`, `assets/hero-narrow-{light,dark}.svg` | `python scripts/build.py` (local, needs Pillow) |
 | Projects | plain markdown list in `README.md` | by hand |
 | Activity | `assets/training-{light,dark}.svg`, `assets/training-narrow-{light,dark}.svg`, `assets/training.json` | daily Action, `.github/workflows/activity.yml` |
 

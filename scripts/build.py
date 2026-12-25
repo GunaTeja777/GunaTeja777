@@ -1,4 +1,4 @@
-"""Build the animated SVGs behind the profile README ("Kedhar, tokenized").
+"""Build the animated SVGs behind the profile README ("Teja, tokenized").
 
     python scripts/build.py            hero and project cards, wide and phone layouts (needs Pillow, run locally)
     node scripts/shots.cjs             re-take the project screenshots used as card art (needs Playwright)
@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets"
-USER = "Kedhareswer"
+USER = "GunaTeja777"
 
 THEMES = {
     "light": dict(paper="#f2ede3", ink="#17140f", accent="#e84500", rule="#17140f",
@@ -47,7 +47,7 @@ LETTERS = {
     "R": ["M0 100V0H36C52 0 60 11 60 25S52 50 36 50H0", "M30 50L60 100"],
 }
 
-BIO = ["AI", " engineer", " &", " full", "-stack", " dev", ".", " #1", " on", " 21st", ".dev", ".",
+BIO = ["AI", " &", " ML", " engineer", ".", " Computer", " vision", ",", " RAG", " &", " MCP", ".",
        " builds", " agents", " that", " ship", "."]
 
 
@@ -223,13 +223,13 @@ LOOP_CSS = ".nzl{animation:nz .36s steps(1) infinite}@keyframes nz{0%{opacity:1}
 
 HERO_CSS = (f".chip{{animation:chip .45s {EASE} both}}@keyframes chip{{from{{opacity:0;transform:translateY(14px)}}}}"
             ".ltr{stroke-dasharray:1;animation:draw 1s ease-out both}@keyframes draw{from{stroke-dashoffset:1}}"
-            # the cut-paper KEDHAR: each letter drops in, a little late after the one before
+            # the cut-paper TEJA: each letter drops in, a little late after the one before
             ".wm{animation:drop .6s cubic-bezier(.2,.9,.3,1.2) both}@keyframes drop{from{opacity:0;transform:translateY(-18px)}}"
             ".blink{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}")
 
 
 def name_and_bio(t, x0, y0, s, gap, right):
-    """The cut-paper KEDHAR wordmark (traced from assets/cards/wordmark.json), the tokenize() prompt, then the bio
+    """The cut-paper TEJA wordmark (traced from assets/cards/wordmark.json), the tokenize() prompt, then the bio
     as chips wrapping at `right`."""
     ink, body = t["ink"], []
     wm = json.loads((CARDS / "wordmark.json").read_text(encoding="utf-8"))
@@ -239,7 +239,7 @@ def name_and_bio(t, x0, y0, s, gap, right):
              for i, d in enumerate(wm["letters"])]
     body.append('</g>')
     y = y0 + wm["h"] * k + 46
-    body.append(f'<text x="{x0}" y="{y:.0f}" font-size="15" fill="{ink}">&gt; tokenize(<tspan fill="{t["accent"]}">"kedhar"</tspan>)'
+    body.append(f'<text x="{x0}" y="{y:.0f}" font-size="15" fill="{ink}">&gt; tokenize(<tspan fill="{t["accent"]}">"teja"</tspan>)'
                 f'<tspan class="blink">▌</tspan></text>')
     x, y, delay = x0, y + 38, .9
     for k, tok in enumerate(BIO):
@@ -254,9 +254,9 @@ def name_and_bio(t, x0, y0, s, gap, right):
     return "".join(body), y + 30
 
 
-HERO_TITLE = "Kedhar, tokenized"
-HERO_DESC = ("An ASCII portrait of Kedhar starts as scrambled characters; a scan line sweeps down once and each row "
-             "resolves into his face as it passes. Beside it the name KEDHAR draws itself and his bio appears as "
+HERO_TITLE = "Teja, tokenized"
+HERO_DESC = ("An ASCII portrait of Teja starts as scrambled characters; a scan line sweeps down once and each row "
+             "resolves into his face as it passes. Beside it the name TEJA draws itself and his bio appears as "
              "tokenizer chips: " + "".join(BIO))
 
 
@@ -269,7 +269,7 @@ def hero(t):
     top = H - (end + 44) - 26  # name, bio and the line under them sit low, so the links row continues right under them
     bio, end = name_and_bio(t, 48, top, .92, 20, 630)
     foot = (f'<text x="48" y="{end + 44:.0f}" font-size="14" letter-spacing="1" fill="{t["ink"]}" fill-opacity=".6">'
-            f'AI ENGINEER &amp; FULL-STACK DEVELOPER · INDIA</text>')
+            f'AI &amp; ML ENGINEER · VIZAG, INDIA</text>')
     return svg(W, H, HERO_TITLE, HERO_DESC, css + scan_css,
                paper_tab(W, H, t["paper"], top=True) + face + bio + foot)
 
@@ -283,7 +283,7 @@ def hero_narrow(t):
     bio, y = name_and_bio(t, m, 28 + 20 + rows * 8.2 + 28, .8, 14, W - m)
     H = round(y + 92)
     foot = "".join(f'<text x="{m}" y="{H - 58 + 22 * i}" font-size="13" letter-spacing="1" fill="{t["ink"]}" fill-opacity=".6">{s}</text>'
-                   for i, s in enumerate(["AI ENGINEER &amp; FULL-STACK DEVELOPER", "INDIA"]))
+                   for i, s in enumerate(["AI &amp; ML ENGINEER", "VIZAG, INDIA"]))
     return svg(W, H, HERO_TITLE, HERO_DESC, css + scan_css,
                paper_tab(W, H, t["paper"], top=True) + face + bio + foot)
 
@@ -294,11 +294,11 @@ def hero_narrow(t):
 # Card art is a screenshot of each project's `shot` page, kept in assets/shots/<slug>.jpg (node scripts/shots.cjs); without one,
 # the art window falls back to a generated pattern.
 PROJECTS = [
-    dict(slug="21st", shot="https://21st.dev/@kedhareswer", name="21st.dev catalog", url="https://21st.dev/@kedhareswer", link="21st.dev/@kedhareswer", kind="live",
+    dict(slug="21st", shot="https://21st.dev/@teja", name="21st.dev catalog", url="https://21st.dev/@teja", link="21st.dev/@teja", kind="live",
          type="COMPONENT LIBRARY", rarity="LEGENDARY", pitch="118 free React components, published on 21st.dev.",
          tags=["React", "Tailwind", "shadcn/ui", "Three.js"], metric=("#1", "of 1,186 authors")),
-    dict(slug="agentdesk", shot="https://github.com/Kedhareswer/Agent-desk", name="Agent Desk", url="https://github.com/Kedhareswer/Agent-desk",
-         link="github.com/Kedhareswer/Agent-desk", kind="repo", type="VOICE ASSISTANT", rarity="HOLO",
+    dict(slug="agentdesk", shot="https://github.com/teja/Agent-desk", name="Agent Desk", url="https://github.com/teja/Agent-desk",
+         link="github.com/teja/Agent-desk", kind="repo", type="VOICE ASSISTANT", rarity="HOLO",
          pitch="Hold Ctrl+Alt, speak, let go: a voice-first AI assistant for Windows.", tags=["Rust", "Tauri", "whisper.cpp"]),
     dict(slug="chess", shot="https://llm-chess-agentic.vercel.app/", name="LLM Agentic Chess", url="https://llm-chess-agentic.vercel.app/", link="llm-chess-agentic.vercel.app",
          kind="live", type="AI ARENA", rarity="HOLO", pitch="LLMs play validated chess matches, rated by ELO.",
@@ -306,11 +306,11 @@ PROJECTS = [
     dict(slug="thesisflow", shot="https://thesisflow-ai.vercel.app/", name="ThesisFlow-AI", url="https://thesisflow-ai.vercel.app/", link="thesisflow-ai.vercel.app", kind="live",
          type="RESEARCH WORKSPACE", rarity="HOLO", pitch="Cited AI chat, literature discovery and team planning.",
          tags=["cited chat", "literature", "teams"]),
-    dict(slug="portfolio", shot="https://kedhar.pages.dev", name="kedhar.pages.dev", url="https://kedhar.pages.dev", link="kedhar.pages.dev", kind="live",
+    dict(slug="portfolio", shot="https://teja.pages.dev", name="teja.pages.dev", url="https://teja.pages.dev", link="teja.pages.dev", kind="live",
          type="PORTFOLIO", rarity="HOLO", pitch="Work reel, case studies and a chatbot that answers as me.",
          tags=["case studies", "chatbot"]),
-    dict(slug="quantumpdf", shot="https://quantum-pdf.vercel.app", name="QuantumPDF", url="https://github.com/Kedhareswer/QuantumPDF_ChatApp_VectorDB",
-         link="github.com/Kedhareswer", kind="repo", type="RAG CHAT", rarity="HOLO",
+    dict(slug="quantumpdf", shot="https://quantum-pdf.vercel.app", name="QuantumPDF", url="https://github.com/teja/QuantumPDF_ChatApp_VectorDB",
+         link="github.com/teja", kind="repo", type="RAG CHAT", rarity="HOLO",
          pitch="Chat with documents, with hybrid search and citations.", tags=["TypeScript", "RAG", "vector DB"],
          metric=("19+", "LLM providers")),
 ]
@@ -488,7 +488,7 @@ STICKER = dict(
                           coins=("19+", "REPO"), kind="RAG CHAT"),
        "chess": dict(tokens=["LLM", " Agentic", " Chess"], caption=["LLMS PLAY VALIDATED", "CHESS, RATED BY ELO"],
                      coins=("ELO", "LIVE"), kind="AI ARENA"),
-       "portfolio": dict(tokens=["kedhar", ".pages", ".dev"], caption=["WORK REEL, CASE STUDIES,", "A CHATBOT THAT ANSWERS AS ME"],
+       "portfolio": dict(tokens=["teja", ".pages", ".dev"], caption=["WORK REEL, CASE STUDIES,", "A CHATBOT THAT ANSWERS AS ME"],
                          coins=("BOT", "LIVE"), kind="PORTFOLIO")})
 CW = 300  # a card's own width, in its own units; layouts scale it
 
@@ -631,10 +631,10 @@ def sticker_single(t, slug):
 
 
 # icons for the link badges: plain marks drawn in a 20px box, not other companies' logos
-LINKS = [("site", "kedhar.pages.dev", "https://kedhar.pages.dev", "globe"),
-         ("21st", "21st.dev", "https://21st.dev/@kedhareswer", "21"),
-         ("linkedin", "linkedin", "https://linkedin.com/in/kedhareswernaidu", "in"),
-         ("kaggle", "kaggle", "https://www.kaggle.com/kedhareswernaidu", "k")]
+LINKS = [("site", "gunateja.me", "https://gunateja.me", "globe"),
+         ("github", "github", "https://github.com/GunaTeja777", "gh"),
+         ("linkedin", "linkedin", "https://www.linkedin.com/in/guna-teja-sarvan-patnaik", "in"),
+         ("twitter", "twitter", "https://twitter.com/gunateja10008", "X")]
 
 
 def link_mark(t, icon, cx, cy, chip, k=1):
