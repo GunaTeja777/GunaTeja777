@@ -283,18 +283,18 @@ HERO_DESC = ("An ASCII portrait of Teja starts as scrambled characters; a scan l
 
 
 def portrait_image_svg(t, px, py, w, h, start=.5, sweep=2.4):
-    """Embed Assests/portrait_ascii.png tinted to t['ink'] without a scan line."""
+    """Embed Assests/portrait_ascii.png as dark ink on a light (#ece5d6) rounded card so it never looks inverted."""
     import base64
     import io
     from PIL import Image
     im = Image.open(ROOT / "Assests" / "portrait_ascii.png").convert("RGBA")
-    r, g, b = (255, 255, 255) if t["paper"] == "#12100d" else tuple(int(t["ink"][i:i + 2], 16) for i in (1, 3, 5))
-    tinted = Image.new("RGBA", im.size, (r, g, b, 0))
+    tinted = Image.new("RGBA", im.size, (18, 16, 13, 0))
     tinted.putalpha(im.getchannel("A"))
     buf = io.BytesIO()
     tinted.resize((round(w * 1.5), round(h * 1.5)), Image.LANCZOS).save(buf, format="PNG", optimize=True)
     b64 = base64.b64encode(buf.getvalue()).decode("ascii")
-    return f'<image href="data:image/png;base64,{b64}" x="{px}" y="{py}" width="{w}" height="{h}"/>', ""
+    card = f'<rect x="{px - 10}" y="{py - 10}" width="{w + 20}" height="{h + 20}" rx="10" fill="#ece5d6"/>'
+    return card + f'<image href="data:image/png;base64,{b64}" x="{px}" y="{py}" width="{w}" height="{h}"/>', ""
 
 
 def hero(t):
@@ -1067,7 +1067,7 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["training", "--cached"]:
         write_training(json.loads((OUT / "training.json").read_text(encoding="utf-8")))
     else:
-        write("hero-teja", lambda t: framed(t, hero(t), 1200, top=True, left=True, right=True))
-        write("hero-teja-narrow", lambda t: framed(t, hero_narrow(t), 440, top=True, left=True, right=True))
+        write("hero-teja-v2", lambda t: framed(t, hero(t), 1200, top=True, left=True, right=True))
+        write("hero-teja-v2-narrow", lambda t: framed(t, hero_narrow(t), 440, top=True, left=True, right=True))
         write_readme_parts()
     print("done")
