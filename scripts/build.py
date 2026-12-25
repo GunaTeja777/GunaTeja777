@@ -83,7 +83,7 @@ def token_id(tok):
     return int(hashlib.md5(tok.encode()).hexdigest(), 16) % 50000
 
 
-CROP = (80, 405, 670, 880)  # head, raised hand and upper body (Assests/me.png, excluding letterbox bars)
+CROP = (135, 405, 645, 880)  # head, raised hand and upper body (Assests/me.png, excluding letterbox bars and door grooves)
 def crop_rows(cols, cw=5, chh=8.2):
     """Rows that keep the crop's own proportions at this many columns."""
     return round(cols * cw * (CROP[3] - CROP[1]) / (CROP[2] - CROP[0]) / chh)
@@ -91,20 +91,21 @@ def crop_rows(cols, cw=5, chh=8.2):
 
 @functools.lru_cache(None)
 def backdrop():
-    """Mask of the red backdrop (255 = backdrop) at full crop resolution.
-
-    The backdrop is red with a little blue (B ~ 7% of R); red-lit skin has almost none. Testing that on a
-    blurred copy and keeping only the backdrop that reaches the crop's edge stops the red-lit cheek and jaw
-    from being cut out of the face.
-    """
+    """Mask of the wall/window backdrop (255 = backdrop) via border flood-fill."""
     from PIL import Image, ImageFilter
     im = Image.open(ROOT / "Assests" / "me.png").convert("RGB").crop(CROP)
     w, h = im.size
-    px = im.filter(ImageFilter.BoxBlur(3)).load()
-    cand = [[R > 30 and G < .18 * R + 2 and B >= .055 * R for R, G, B in (px[x, y] for x in range(w))] for y in range(h)]
+    px = im.filter(ImageFilter.BoxBlur(1)).load()
+
+    def is_bg(r, g, b):
+        bright = r > 205 and g > 195 and b > 180
+        wood = r > 145 and (r - g) > 65 and abs(g - b) <= 6
+        return bright or wood
+
+    cand = [[is_bg(*px[x, y]) for x in range(w)] for y in range(h)]
     mask = Image.new("L", (w, h), 0)
     out = mask.load()
-    todo = [(x, y) for x in range(w) for y in (0, h - 1)] + [(x, y) for y in range(h) for x in (0, w - 1)]
+    todo = [(x, 0) for x in range(w)] + [(0, y) for y in range(h)] + [(w - 1, y) for y in range(h)]
     while todo:
         x, y = todo.pop()
         if 0 <= x < w and 0 <= y < h and cand[y][x] and not out[x, y]:
@@ -114,12 +115,23 @@ def backdrop():
 
 
 def portrait(t, cols, rows):
-    """The ascii portrait as a list of strings."""
-    from PIL import Image, ImageEnhance, ImageOps  # only the hero needs Pillow; the Action never builds the hero
-    im = Image.open(ROOT / "Assests" / "me.png").convert("L").crop(CROP).resize((cols, rows), Image.LANCZOS)
-    gray = ImageEnhance.Contrast(ImageOps.autocontrast(im, cutoff=1)).enhance(1.25)
+    """The ascii portrait as a list of strings, spaces where the backdrop was."""
+    import cv2
+    import numpy as np
+    x0, y0, x1, y1 = CROP
+    img = cv2.imread(str(ROOT / "Assests" / "me.png"))[y0:y1, x0:x1]
+    h, w = img.shape[:2]
+    m = np.zeros((h, w), np.uint8)
+    bgd, fgd = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
+    cv2.grabCut(img, m, (30, 15, w - 50, h - 15), bgd, fgd, 5, cv2.GC_INIT_WITH_RECT)
+    mask_fg = np.where((m == 2) | (m == 0), 0, 1).astype(np.uint8)
+    gray = cv2.cvtColor(cv2.bilateralFilter(img, 9, 60, 60), cv2.COLOR_BGR2GRAY)
+    g_small = cv2.resize(gray, (cols, rows), interpolation=cv2.INTER_AREA)
+    m_small = cv2.resize(mask_fg, (cols, rows), interpolation=cv2.INTER_NEAREST)
+    lo, hi = np.percentile(g_small[m_small > 0], [4, 98])
+    norm = np.clip((g_small.astype(np.float32) - lo) / max(1, hi - lo), 0, 1) ** 0.85
     ramp = t["ramp"].strip()  # no blank step, so highlights and hair never leave holes in the face
-    return ["".join(ramp[min(len(ramp) - 1, int(gray.getpixel((c, r)) / 255 * len(ramp)))]
+    return ["".join(ramp[min(len(ramp) - 1, int(norm[r, c] * (len(ramp) - 1)))] if m_small[r, c] else " "
                     for c in range(cols)).rstrip() for r in range(rows)]
 
 
@@ -259,11 +271,12 @@ HERO_DESC = ("An ASCII portrait of Teja starts as scrambled characters; a scan l
 
 
 def hero(t):
-    rows = crop_rows(96)
+    cols = 90
+    rows = crop_rows(cols)
     W, H = 1200, max(560, round(40 + rows * 8.2 + 40))
     css = f":root{{--accent:{t['accent']}}}" + PORTRAIT_CSS + HERO_CSS
-    py = max(40, round((H - rows * 8.2) / 2))
-    face, scan_css = portrait_svg(t, portrait(t, 96, rows), 690, py, 5, 8.2, 8.4, start=.7, sweep=3.4)
+    py = max(36, round((H - rows * 8.2) / 2))
+    face, scan_css = portrait_svg(t, portrait(t, cols, rows), 700, py, 5, 8.2, 8.4, start=.7, sweep=3.4)
     _, end = name_and_bio(t, 48, 0, .92, 20, 630)
     top = H - (end + 44) - 26  # name, bio and the line under them sit low, so the links row continues right under them
     bio, end = name_and_bio(t, 48, top, .92, 20, 630)
