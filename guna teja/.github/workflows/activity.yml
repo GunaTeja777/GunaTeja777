@@ -1,0 +1,37 @@
+name: Activity
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+  # Merging a change to the build or this file refreshes the cards right away (and re-registers the schedule)
+  push:
+    branches: [main]
+    paths: ["scripts/**", ".github/workflows/activity.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: activity
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --quiet pillow  # the trophies are drawn from photos
+      - run: python3 scripts/test_build.py
+      - run: python3 scripts/build.py training
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/training-*.svg assets/trophies-*.svg assets/training.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh activity"
+          # a run can take over an hour; if main moved meanwhile, replay the refresh on top instead of failing
+          git pull --rebase origin main && git push
