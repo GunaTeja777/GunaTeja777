@@ -83,7 +83,7 @@ def token_id(tok):
     return int(hashlib.md5(tok.encode()).hexdigest(), 16) % 50000
 
 
-CROP = (70, 400, 680, 1040)  # head, raised hand and upper body (Assests/me.png)
+CROP = (80, 405, 670, 880)  # head, raised hand and upper body (Assests/me.png, excluding letterbox bars)
 def crop_rows(cols, cw=5, chh=8.2):
     """Rows that keep the crop's own proportions at this many columns."""
     return round(cols * cw * (CROP[3] - CROP[1]) / (CROP[2] - CROP[0]) / chh)
@@ -114,14 +114,12 @@ def backdrop():
 
 
 def portrait(t, cols, rows):
-    """The ascii portrait as a list of strings, spaces where the backdrop was."""
-    from PIL import Image, ImageOps  # only the hero needs Pillow; the Action never builds the hero
-    im = Image.open(ROOT / "Assests" / "me.png").convert("RGB").crop(CROP).resize((cols, rows), Image.LANCZOS)
-    fg = backdrop().resize((cols, rows), Image.BOX).point(lambda v: 0 if v > 127 else 255)
-    # spread the face's own tones across the whole ramp; a plain stretch leaves the face murky on either paper
-    gray = ImageOps.equalize(im.convert("L"), mask=fg)
+    """The ascii portrait as a list of strings."""
+    from PIL import Image, ImageEnhance, ImageOps  # only the hero needs Pillow; the Action never builds the hero
+    im = Image.open(ROOT / "Assests" / "me.png").convert("L").crop(CROP).resize((cols, rows), Image.LANCZOS)
+    gray = ImageEnhance.Contrast(ImageOps.autocontrast(im, cutoff=1)).enhance(1.25)
     ramp = t["ramp"].strip()  # no blank step, so highlights and hair never leave holes in the face
-    return ["".join(ramp[min(len(ramp) - 1, int(gray.getpixel((c, r)) / 255 * len(ramp)))] if fg.getpixel((c, r)) else " "
+    return ["".join(ramp[min(len(ramp) - 1, int(gray.getpixel((c, r)) / 255 * len(ramp)))]
                     for c in range(cols)).rstrip() for r in range(rows)]
 
 
@@ -264,7 +262,8 @@ def hero(t):
     rows = crop_rows(96)
     W, H = 1200, max(560, round(40 + rows * 8.2 + 40))
     css = f":root{{--accent:{t['accent']}}}" + PORTRAIT_CSS + HERO_CSS
-    face, scan_css = portrait_svg(t, portrait(t, 96, rows), 690, 40, 5, 8.2, 8.4, start=.7, sweep=3.4)
+    py = max(40, round((H - rows * 8.2) / 2))
+    face, scan_css = portrait_svg(t, portrait(t, 96, rows), 690, py, 5, 8.2, 8.4, start=.7, sweep=3.4)
     _, end = name_and_bio(t, 48, 0, .92, 20, 630)
     top = H - (end + 44) - 26  # name, bio and the line under them sit low, so the links row continues right under them
     bio, end = name_and_bio(t, 48, top, .92, 20, 630)
