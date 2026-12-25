@@ -115,7 +115,7 @@ def backdrop():
 
 
 def portrait(t, cols, rows):
-    """The ascii portrait as a list of strings, spaces where the backdrop was."""
+    """Line-art & contour ascii portrait, spaces where the backdrop was."""
     import cv2
     import numpy as np
     x0, y0, x1, y1 = CROP
@@ -125,14 +125,26 @@ def portrait(t, cols, rows):
     bgd, fgd = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
     cv2.grabCut(img, m, (30, 15, w - 50, h - 15), bgd, fgd, 5, cv2.GC_INIT_WITH_RECT)
     mask_fg = np.where((m == 2) | (m == 0), 0, 1).astype(np.uint8)
-    gray = cv2.cvtColor(cv2.bilateralFilter(img, 9, 60, 60), cv2.COLOR_BGR2GRAY)
-    g_small = cv2.resize(gray, (cols, rows), interpolation=cv2.INTER_AREA)
-    m_small = cv2.resize(mask_fg, (cols, rows), interpolation=cv2.INTER_NEAREST)
-    lo, hi = np.percentile(g_small[m_small > 0], [4, 98])
-    norm = np.clip((g_small.astype(np.float32) - lo) / max(1, hi - lo), 0, 1) ** 0.85
-    ramp = t["ramp"].strip()  # no blank step, so highlights and hair never leave holes in the face
-    return ["".join(ramp[min(len(ramp) - 1, int(norm[r, c] * (len(ramp) - 1)))] if m_small[r, c] else " "
-                    for c in range(cols)).rstrip() for r in range(rows)]
+    gray = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(4, 4)).apply(
+        cv2.cvtColor(cv2.bilateralFilter(img, 9, 55, 55), cv2.COLOR_BGR2GRAY))
+    g = cv2.resize(gray, (cols, rows), interpolation=cv2.INTER_AREA).astype(np.float32)
+    m_s = cv2.resize(mask_fg, (cols, rows), interpolation=cv2.INTER_NEAREST)
+    gx, gy = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
+    mag, ang = np.hypot(gx, gy), (np.degrees(np.arctan2(gy, gx)) + 180) % 180
+    lo, hi = np.percentile(g[m_s > 0], [5, 95])
+    lum = np.clip((g - lo) / max(1, hi - lo), 0, 1)
+    edge_thr = np.percentile(mag[m_s > 0], 72)
+
+    def char_for(r, c):
+        if not m_s[r, c]:
+            return " "
+        if mag[r, c] > edge_thr:
+            a = ang[r, c]
+            return "|" if (a < 22.5 or a >= 157.5) else "/" if a < 67.5 else "-" if a < 112.5 else "\\"
+        v = lum[r, c]
+        return "#" if v < 0.20 else "%" if v < 0.32 else "+" if v < 0.44 else ":" if v < 0.60 else "."
+
+    return ["".join(char_for(r, c) for c in range(cols)).rstrip() for r in range(rows)]
 
 
 PORTRAIT_CSS = (
@@ -270,13 +282,38 @@ HERO_DESC = ("An ASCII portrait of Teja starts as scrambled characters; a scan l
              "tokenizer chips: " + "".join(BIO))
 
 
+def portrait_image_svg(t, px, py, w, h, start=.5, sweep=2.4):
+    """Embed Assests/portrait_ascii.png tinted to t['ink'] with a single orange scan-line sweep."""
+    import base64
+    import io
+    from PIL import Image
+    im = Image.open(ROOT / "Assests" / "portrait_ascii.png").convert("RGBA")
+    r, g, b = (int(t["ink"][i:i + 2], 16) for i in (1, 3, 5))
+    tinted = Image.new("RGBA", im.size, (r, g, b, 0))
+    tinted.putalpha(im.getchannel("A"))
+    buf = io.BytesIO()
+    tinted.resize((round(w * 1.5), round(h * 1.5)), Image.LANCZOS).save(buf, format="PNG", optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    accent = t["accent"]
+    body = (f'<defs><linearGradient id="trimg" x1="0" y1="1" x2="0" y2="0">'
+            f'<stop offset="0" stop-color="{accent}" stop-opacity=".35"/><stop offset="1" stop-color="{accent}" stop-opacity="0"/></linearGradient>'
+            f'<clipPath id="clipimg"><rect x="{px}" y="{py}" width="{w}" height="{h}"/></clipPath></defs>'
+            f'<g clip-path="url(#clipimg)">'
+            f'<image href="data:image/png;base64,{b64}" x="{px}" y="{py}" width="{w}" height="{h}"/>'
+            f'<g class="scan" style="animation:scanimg {sweep}s linear {start}s both">'
+            f'<rect x="{px}" y="-44" width="{w}" height="44" fill="url(#trimg)"/>'
+            f'<rect x="{px}" y="-1.5" width="{w}" height="3" fill="{accent}"/></g></g>')
+    css = (f"@keyframes scanimg{{0%{{transform:translateY({py:.0f}px);opacity:1}}"
+           f"90%{{opacity:1}}100%{{transform:translateY({py + h:.0f}px);opacity:0}}}}")
+    return body, css
+
+
 def hero(t):
-    cols = 90
-    rows = crop_rows(cols)
-    W, H = 1200, max(560, round(40 + rows * 8.2 + 40))
+    W, H = 1200, 560
+    pw, ph = 500, round(500 * 578 / 706)
+    py = round((H - ph) / 2)
     css = f":root{{--accent:{t['accent']}}}" + PORTRAIT_CSS + HERO_CSS
-    py = max(36, round((H - rows * 8.2) / 2))
-    face, scan_css = portrait_svg(t, portrait(t, cols, rows), 700, py, 5, 8.2, 8.4, start=.7, sweep=3.4)
+    face, scan_css = portrait_image_svg(t, 670, py, pw, ph, start=.5, sweep=2.4)
     _, end = name_and_bio(t, 48, 0, .92, 20, 630)
     top = H - (end + 44) - 26  # name, bio and the line under them sit low, so the links row continues right under them
     bio, end = name_and_bio(t, 48, top, .92, 20, 630)
@@ -288,11 +325,11 @@ def hero(t):
 
 def hero_narrow(t):
     """Phone layout: portrait on top, then name and bio, at a width where the text stays readable on a phone."""
-    W, m, cols, cw = 440, 24, 72, 5
-    rows = crop_rows(cols)
+    W, m = 440, 24
+    pw, ph = W - 2 * m, round((W - 2 * m) * 578 / 706)
     css = f":root{{--accent:{t['accent']}}}" + PORTRAIT_CSS + HERO_CSS
-    face, scan_css = portrait_svg(t, portrait(t, cols, rows), (W - cols * cw) / 2, 28, cw, 8.2, 8.4, start=.7, sweep=3)
-    bio, y = name_and_bio(t, m, 28 + 20 + rows * 8.2 + 28, .8, 14, W - m)
+    face, scan_css = portrait_image_svg(t, m, 28, pw, ph, start=.5, sweep=2.2)
+    bio, y = name_and_bio(t, m, 28 + ph + 24, .8, 14, W - m)
     H = round(y + 92)
     foot = "".join(f'<text x="{m}" y="{H - 58 + 22 * i}" font-size="13" letter-spacing="1" fill="{t["ink"]}" fill-opacity=".6">{s}</text>'
                    for i, s in enumerate(["AI &amp; ML ENGINEER", "VIZAG, INDIA"]))
