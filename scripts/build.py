@@ -288,7 +288,7 @@ def portrait_image_svg(t, px, py, w, h, start=.5, sweep=2.4):
     import io
     from PIL import Image
     im = Image.open(ROOT / "Assests" / "portrait_ascii.png").convert("RGBA")
-    r, g, b = (int(t["ink"][i:i + 2], 16) for i in (1, 3, 5))
+    r, g, b = (255, 255, 255) if t["paper"] == "#12100d" else tuple(int(t["ink"][i:i + 2], 16) for i in (1, 3, 5))
     tinted = Image.new("RGBA", im.size, (r, g, b, 0))
     tinted.putalpha(im.getchannel("A"))
     buf = io.BytesIO()
