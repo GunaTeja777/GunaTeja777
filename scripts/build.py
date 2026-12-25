@@ -283,7 +283,7 @@ HERO_DESC = ("An ASCII portrait of Teja starts as scrambled characters; a scan l
 
 
 def portrait_image_svg(t, px, py, w, h, start=.5, sweep=2.4):
-    """Embed Assests/portrait_ascii.png tinted to t['ink'] with a single orange scan-line sweep."""
+    """Embed Assests/portrait_ascii.png tinted to t['ink'] without a scan line."""
     import base64
     import io
     from PIL import Image
@@ -294,18 +294,7 @@ def portrait_image_svg(t, px, py, w, h, start=.5, sweep=2.4):
     buf = io.BytesIO()
     tinted.resize((round(w * 1.5), round(h * 1.5)), Image.LANCZOS).save(buf, format="PNG", optimize=True)
     b64 = base64.b64encode(buf.getvalue()).decode("ascii")
-    accent = t["accent"]
-    body = (f'<defs><linearGradient id="trimg" x1="0" y1="1" x2="0" y2="0">'
-            f'<stop offset="0" stop-color="{accent}" stop-opacity=".35"/><stop offset="1" stop-color="{accent}" stop-opacity="0"/></linearGradient>'
-            f'<clipPath id="clipimg"><rect x="{px}" y="{py}" width="{w}" height="{h}"/></clipPath></defs>'
-            f'<g clip-path="url(#clipimg)">'
-            f'<image href="data:image/png;base64,{b64}" x="{px}" y="{py}" width="{w}" height="{h}"/>'
-            f'<g class="scan" style="animation:scanimg {sweep}s linear {start}s both">'
-            f'<rect x="{px}" y="-44" width="{w}" height="44" fill="url(#trimg)"/>'
-            f'<rect x="{px}" y="-1.5" width="{w}" height="3" fill="{accent}"/></g></g>')
-    css = (f"@keyframes scanimg{{0%{{transform:translateY({py:.0f}px);opacity:1}}"
-           f"90%{{opacity:1}}100%{{transform:translateY({py + h:.0f}px);opacity:0}}}}")
-    return body, css
+    return f'<image href="data:image/png;base64,{b64}" x="{px}" y="{py}" width="{w}" height="{h}"/>', ""
 
 
 def hero(t):
